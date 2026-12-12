@@ -1,10 +1,12 @@
 <Solution>
   <Folder Name="/Solution Items/">
+    <File Path=".env" />
     <File Path=".gitignore" />
+    <File Path="docker-compose.yaml" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/GestaoContatos.Tests/GestaoContatos.Tests.csproj" />
-    <Project Path="src/GestaoContatos.Web/GestaoContatos.Web.csproj" />
   </Folder>
+  <Project Path="GestaoContato.WebServer/GestaoContato.WebServer.csproj" Id="29ae5e90-0931-4247-af5e-e45eb127cd86" />
 </Solution>

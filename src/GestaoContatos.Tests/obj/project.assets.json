@@ -1128,19 +1128,6 @@
             "rid": "win"
           }
         }
-      },
-      "GestaoContatos.Web/1.0.0": {
-        "type": "project",
-        "framework": ".NETCoreApp,Version=v10.0",
-        "compile": {
-          "bin/placeholder/GestaoContatos.Web.dll": {}
-        },
-        "runtime": {
-          "bin/placeholder/GestaoContatos.Web.dll": {}
-        },
-        "frameworkReferences": [
-          "Microsoft.AspNetCore.App"
-        ]
       }
     }
   },
@@ -2406,16 +2393,10 @@
         "system.diagnostics.eventlog.nuspec",
         "useSharedDesignerContext.txt"
       ]
-    },
-    "GestaoContatos.Web/1.0.0": {
-      "type": "project",
-      "path": "../GestaoContatos.Web/GestaoContatos.Web.csproj",
-      "msbuildProject": "../GestaoContatos.Web/GestaoContatos.Web.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net10.0": [
-      "GestaoContatos.Web >= 1.0.0",
       "MSTest >= 4.0.2",
       "Moq >= 4.21.0"
     ]
@@ -2453,11 +2434,7 @@
         "net10.0": {
           "framework": "net10.0",
           "targetAlias": "net10.0",
-          "projectReferences": {
-            "C:\\Repositorios\\GestaoContatos\\src\\GestaoContatos.Web\\GestaoContatos.Web.csproj": {
-              "projectPath": "C:\\Repositorios\\GestaoContatos\\src\\GestaoContatos.Web\\GestaoContatos.Web.csproj"
-            }
-          }
+          "projectReferences": {}
         }
       },
       "warningProperties": {
