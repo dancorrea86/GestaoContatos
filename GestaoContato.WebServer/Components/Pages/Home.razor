@@ -2,7 +2,9 @@
 @page "/contatos"
 @rendermode InteractiveServer
 
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using GestaoContato.WebServer.Data
 @using GestaoContato.WebServer.Models
@@ -10,6 +12,7 @@
 @attribute [Authorize]
 
 @inject ApplicationDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Contatos - Gestão de Contatos</PageTitle>
 
@@ -157,23 +160,38 @@
     private async Task CarregarContatosAsync()
     {
         carregando = true;
-        contatos = await DbContext.Contatos
-            .AsNoTracking()
-            .OrderBy(c => c.Name)
-            .ToListAsync();
+        var userId = await ObterUsuarioAtualIdAsync();
+        contatos = string.IsNullOrEmpty(userId)
+            ? []
+            : await DbContext.Contatos
+                .AsNoTracking()
+                .Where(c => c.UserId == userId)
+                .OrderBy(c => c.Name)
+                .ToListAsync();
         carregando = false;
     }
 
     private async Task ExcluirContatoAsync(Contato contato)
     {
-        var entidade = await DbContext.Contatos.FindAsync(contato.Id);
-        if (entidade is not null)
+        var userId = await ObterUsuarioAtualIdAsync();
+        if (!string.IsNullOrEmpty(userId))
         {
-            DbContext.Contatos.Remove(entidade);
-            await DbContext.SaveChangesAsync();
+            var entidade = await DbContext.Contatos
+                .FirstOrDefaultAsync(c => c.Id == contato.Id && c.UserId == userId);
+            if (entidade is not null)
+            {
+                DbContext.Contatos.Remove(entidade);
+                await DbContext.SaveChangesAsync();
+            }
         }
         contatoEmExclusaoId = null;
         await CarregarContatosAsync();
+    }
+
+    private async Task<string?> ObterUsuarioAtualIdAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        return authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
     }
 
     private static string ObterInicial(string? nome)

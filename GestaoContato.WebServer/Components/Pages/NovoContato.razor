@@ -1,13 +1,16 @@
 @page "/contatos/novo"
 @rendermode InteractiveServer
 
+@using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
 @using GestaoContato.WebServer.Data
 @using GestaoContato.WebServer.Models
 
 @attribute [Authorize]
 
 @inject ApplicationDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject NavigationManager NavigationManager
 
 <PageTitle>Registrar Contato - Gestão de Contatos</PageTitle>
@@ -75,6 +78,16 @@
 
         try
         {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                mensagemErro = "Não foi possível identificar o usuário autenticado.";
+                salvando = false;
+                return;
+            }
+
+            contato.UserId = userId;
             DbContext.Contatos.Add(contato);
             await DbContext.SaveChangesAsync();
             NavigationManager.NavigateTo("");

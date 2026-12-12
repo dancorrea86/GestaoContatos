@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using GestaoContato.WebServer.Data;
 
 namespace GestaoContato.WebServer.Models
 {
@@ -18,5 +19,8 @@ namespace GestaoContato.WebServer.Models
         [Required(ErrorMessage = "O telefone é obrigatório.")]
         [StringLength(30, ErrorMessage = "O telefone deve ter no máximo 30 caracteres.")]
         public string Telefone { get; set; } = string.Empty;
+
+        public string UserId { get; set; } = string.Empty;
+        public ApplicationUser? User { get; set; }
     }
 }
