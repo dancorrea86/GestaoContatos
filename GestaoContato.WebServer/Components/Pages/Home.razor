@@ -1,7 +1,181 @@
 ﻿@page "/"
+@page "/contatos"
+@rendermode InteractiveServer
 
-<PageTitle>Home</PageTitle>
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.EntityFrameworkCore
+@using GestaoContato.WebServer.Data
+@using GestaoContato.WebServer.Models
 
-<h1>Hello, world!</h1>
+@attribute [Authorize]
 
-Welcome to your new app.
+@inject ApplicationDbContext DbContext
+
+<PageTitle>Contatos - Gestão de Contatos</PageTitle>
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1 text-primary-emphasis">Contatos</h1>
+        <p class="text-secondary mb-0 small">Visualize, pesquise e gerencie os contatos cadastrados.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle px-3 py-2">
+            @contatosFiltrados.Count contato(s)
+        </span>
+        <a href="contatos/novo" class="btn btn-primary fw-semibold d-inline-flex align-items-center gap-2">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2" />
+            </svg>
+            Novo Contato
+        </a>
+    </div>
+</div>
+
+<div class="page-card p-3 p-md-4">
+    <div class="row g-2 mb-3">
+        <div class="col-md-6 col-lg-5">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0 text-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0" />
+                    </svg>
+                </span>
+                <input type="search"
+                       class="form-control border-start-0"
+                       placeholder="Buscar por nome, e-mail ou telefone..."
+                       @bind="termoBusca"
+                       @bind:event="oninput" />
+            </div>
+        </div>
+    </div>
+
+    @if (carregando)
+    {
+        <div class="text-center py-5 text-secondary">
+            <div class="spinner-border text-primary mb-2" role="status">
+                <span class="visually-hidden">Carregando...</span>
+            </div>
+            <p class="mb-0 small">Carregando contatos...</p>
+        </div>
+    }
+    else if (contatosFiltrados.Count == 0)
+    {
+        <div class="text-center py-5">
+            <div class="brand-badge mb-3 opacity-75">
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M6 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6m-5 6s-1 0-1-1 1-4 6-4 6 3 6 4-1 1-1 1zM11 3.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 1-.5-.5m.5 2.5a.5.5 0 0 0 0 1h4a.5.5 0 0 0 0-1zm2 3a.5.5 0 0 0 0 1h2a.5.5 0 0 0 0-1zm0 3a.5.5 0 0 0 0 1h2a.5.5 0 0 0 0-1z" />
+                </svg>
+            </div>
+            <h2 class="h5 fw-semibold text-dark mb-1">
+                @(string.IsNullOrWhiteSpace(termoBusca) ? "Nenhum contato cadastrado" : "Nenhum contato encontrado")
+            </h2>
+            <p class="text-secondary small mb-3">
+                @(string.IsNullOrWhiteSpace(termoBusca)
+                    ? "Comece registrando o seu primeiro contato."
+                    : "Tente buscar com outro termo.")
+            </p>
+            @if (string.IsNullOrWhiteSpace(termoBusca))
+            {
+                <a href="contatos/novo" class="btn btn-primary btn-sm px-3">Registrar primeiro contato</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover table-blue align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>E-mail</th>
+                        <th>Telefone</th>
+                        <th class="text-end">Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var contato in contatosFiltrados)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="avatar-circle">@ObterInicial(contato.Name)</span>
+                                    <span class="fw-semibold text-dark">@contato.Name</span>
+                                </div>
+                            </td>
+                            <td>
+                                <a href="mailto:@contato.Email" class="text-decoration-none">@contato.Email</a>
+                            </td>
+                            <td>
+                                <span class="text-secondary">@contato.Telefone</span>
+                            </td>
+                            <td class="text-end">
+                                @if (contatoEmExclusaoId == contato.Id)
+                                {
+                                    <div class="d-inline-flex gap-1">
+                                        <button type="button" class="btn btn-danger btn-sm" @onclick="() => ExcluirContatoAsync(contato)">
+                                            Confirmar
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => contatoEmExclusaoId = null">
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <button type="button" class="btn btn-outline-danger btn-sm" @onclick="() => contatoEmExclusaoId = contato.Id">
+                                        Excluir
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@code {
+    private List<Contato> contatos = [];
+    private bool carregando = true;
+    private string termoBusca = string.Empty;
+    private long? contatoEmExclusaoId;
+
+    private List<Contato> contatosFiltrados => string.IsNullOrWhiteSpace(termoBusca)
+        ? contatos
+        : contatos.Where(c =>
+            c.Name.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
+            c.Email.Contains(termoBusca, StringComparison.OrdinalIgnoreCase) ||
+            c.Telefone.Contains(termoBusca, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarContatosAsync();
+    }
+
+    private async Task CarregarContatosAsync()
+    {
+        carregando = true;
+        contatos = await DbContext.Contatos
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .ToListAsync();
+        carregando = false;
+    }
+
+    private async Task ExcluirContatoAsync(Contato contato)
+    {
+        var entidade = await DbContext.Contatos.FindAsync(contato.Id);
+        if (entidade is not null)
+        {
+            DbContext.Contatos.Remove(entidade);
+            await DbContext.SaveChangesAsync();
+        }
+        contatoEmExclusaoId = null;
+        await CarregarContatosAsync();
+    }
+
+    private static string ObterInicial(string? nome)
+        => string.IsNullOrWhiteSpace(nome) ? "?" : nome.Trim()[..1].ToUpperInvariant();
+}
