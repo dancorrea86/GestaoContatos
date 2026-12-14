@@ -6,7 +6,10 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/GestaoContato.WebServer/GestaoContatos.WebServer.csproj" />
+    <Project Path="src/GestaoContatos.Application/GestaoContatos.Application.csproj" />
+    <Project Path="src/GestaoContatos.Domain/GestaoContatos.Domain.csproj" />
+    <Project Path="src/GestaoContatos.Infraestructure/GestaoContatos.Infraestructure.csproj" />
     <Project Path="src/GestaoContatos.Tests/GestaoContatos.Tests.csproj" />
   </Folder>
-  <Project Path="GestaoContato.WebServer/GestaoContato.WebServer.csproj" Id="29ae5e90-0931-4247-af5e-e45eb127cd86" />
 </Solution>

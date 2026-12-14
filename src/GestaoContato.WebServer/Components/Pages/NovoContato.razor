@@ -1,0 +1,183 @@
+@page "/contatos/novo"
+@rendermode InteractiveServer
+
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using GestaoContato.WebServer.Data
+@using GestaoContato.WebServer.Models
+
+@attribute [Authorize]
+
+@inject ApplicationDbContext DbContext
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject NavigationManager NavigationManager
+@inject IWebHostEnvironment Environment
+
+<PageTitle>Registrar Contato - Gestão de Contatos</PageTitle>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8 col-xl-7">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h3 fw-bold mb-1 text-primary-emphasis">Registrar Contato</h1>
+                <p class="text-secondary mb-0 small">Preencha os dados abaixo para adicionar um novo contato.</p>
+            </div>
+            <a href="" class="btn btn-outline-primary btn-sm fw-medium">
+                Voltar para lista
+            </a>
+        </div>
+
+        <div class="page-card p-4 p-md-5">
+            @if (!string.IsNullOrEmpty(mensagemErro))
+            {
+                <div class="alert alert-danger" role="alert">@mensagemErro</div>
+            }
+
+            <EditForm Model="contato" OnValidSubmit="SalvarContatoAsync">
+                <DataAnnotationsValidator />
+                <ValidationSummary class="text-danger small mb-3" />
+
+                <div class="mb-3">
+                    <label for="contato-foto" class="form-label fw-semibold text-primary-emphasis">Foto do contato</label>
+                    <InputFile id="contato-foto" class="form-control" OnChange="HandleFotoSelecionada" accept="image/png,image/jpeg,image/webp" />
+                    <ValidationMessage For="() => contato.FotoUrl" class="text-danger small" />
+
+                    @if (!string.IsNullOrWhiteSpace(_previewUrl))
+                    {
+                        <div class="mt-2 d-flex align-items-center gap-3">
+                            <img src="@_previewUrl" alt="Pré-visualização da foto" class="rounded-circle object-fit-cover border" style="width: 72px; height: 72px;" />
+                            <button type="button" class="btn btn-sm btn-outline-danger" @onclick="RemoverFoto">
+                                Remover foto
+                            </button>
+                        </div>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    <label for="contato-nome" class="form-label fw-semibold text-primary-emphasis">Nome completo</label>
+                    <InputText id="contato-nome" class="form-control form-control-lg" @bind-Value="contato.Name" placeholder="Ex.: Maria Silva" />
+                    <ValidationMessage For="() => contato.Name" class="text-danger small" />
+                </div>
+
+                <div class="mb-3">
+                    <label for="contato-email" class="form-label fw-semibold text-primary-emphasis">E-mail</label>
+                    <InputText id="contato-email" type="email" class="form-control form-control-lg" @bind-Value="contato.Email" placeholder="maria@exemplo.com" />
+                    <ValidationMessage For="() => contato.Email" class="text-danger small" />
+                </div>
+
+                <div class="mb-4">
+                    <label for="contato-telefone" class="form-label fw-semibold text-primary-emphasis">Telefone</label>
+                    <InputText id="contato-telefone" class="form-control form-control-lg" @bind-Value="contato.Telefone" placeholder="(11) 99999-9999" />
+                    <ValidationMessage For="() => contato.Telefone" class="text-danger small" />
+                </div>
+
+                <div class="d-flex flex-column flex-sm-row justify-content-end gap-2 pt-2">
+                    <a href="" class="btn btn-outline-secondary px-4">Cancelar</a>
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold" disabled="@salvando">
+                        @(salvando ? "Salvando..." : "Salvar Contato")
+                    </button>
+                </div>
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+    private const long TamanhoMaximoFoto = 2 * 1024 * 1024; // 2 MB
+    private static readonly string[] TiposPermitidos = ["image/png", "image/jpeg", "image/webp"];
+
+    private Contato contato = new();
+    private IBrowserFile? _fotoSelecionada;
+    private string? _previewUrl;
+    private bool salvando;
+    private string? mensagemErro;
+
+    private async Task HandleFotoSelecionada(InputFileChangeEventArgs e)
+    {
+        mensagemErro = null;
+        var arquivo = e.File;
+
+        if (!TiposPermitidos.Contains(arquivo.ContentType))
+        {
+            mensagemErro = "Formato inválido. Envie apenas PNG, JPG ou WEBP.";
+            RemoverFoto();
+            return;
+        }
+
+        if (arquivo.Size > TamanhoMaximoFoto)
+        {
+            mensagemErro = "A foto deve ter no máximo 2 MB.";
+            RemoverFoto();
+            return;
+        }
+
+        try
+        {
+            _fotoSelecionada = arquivo;
+
+            var imagemRedimensionada = await arquivo.RequestImageFileAsync(arquivo.ContentType, 300, 300);
+            await using var stream = imagemRedimensionada.OpenReadStream(TamanhoMaximoFoto);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+
+            _previewUrl = $"data:{arquivo.ContentType};base64,{Convert.ToBase64String(ms.ToArray())}";
+        }
+        catch (Exception)
+        {
+            mensagemErro = "Não foi possível carregar a pré-visualização da foto.";
+            RemoverFoto();
+        }
+    }
+
+    private void RemoverFoto()
+    {
+        _fotoSelecionada = null;
+        _previewUrl = null;
+        contato.FotoUrl = null;
+    }
+
+    private async Task SalvarContatoAsync()
+    {
+        salvando = true;
+        mensagemErro = null;
+
+        try
+        {
+            var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+            var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userId))
+            {
+                mensagemErro = "Não foi possível identificar o usuário autenticado.";
+                salvando = false;
+                return;
+            }
+
+            if (_fotoSelecionada is not null)
+            {
+                var pastaUploads = Path.Combine(Environment.WebRootPath, "uploads", "contatos");
+                Directory.CreateDirectory(pastaUploads);
+
+                var extensao = Path.GetExtension(_fotoSelecionada.Name);
+                var nomeArquivo = $"{Guid.NewGuid():N}{extensao}";
+                var caminhoCompleto = Path.Combine(pastaUploads, nomeArquivo);
+
+                await using var fs = new FileStream(caminhoCompleto, FileMode.Create);
+                await _fotoSelecionada.OpenReadStream(TamanhoMaximoFoto).CopyToAsync(fs);
+
+                contato.FotoUrl = $"/uploads/contatos/{nomeArquivo}";
+            }
+
+            contato.UserId = userId;
+            DbContext.Contatos.Add(contato);
+            await DbContext.SaveChangesAsync();
+            NavigationManager.NavigateTo("");
+        }
+        catch (Exception)
+        {
+            mensagemErro = "Não foi possível salvar o contato. Tente novamente.";
+            salvando = false;
+        }
+    }
+}
+
